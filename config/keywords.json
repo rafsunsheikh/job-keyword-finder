@@ -1,0 +1,35 @@
+{
+  "country": "au",
+  "pagesPerQuery": 1,
+  "maxDaysOld": 60,
+  "claude": {
+    "model": "claude-opus-5",
+    "refreshDays": 7
+  },
+  "keywords": [
+    {
+      "label": "Cyber Security",
+      "queries": [{ "what_phrase": "cyber security" }, { "what": "cybersecurity" }, { "what_phrase": "information security" }]
+    },
+    {
+      "label": "Blockchain",
+      "queries": [{ "what": "blockchain" }, { "what": "web3" }, { "what_phrase": "smart contract" }]
+    },
+    {
+      "label": "Business Analytics",
+      "queries": [{ "what_phrase": "business analytics" }, { "what_phrase": "business analyst" }, { "what_phrase": "data analyst" }]
+    },
+    {
+      "label": "Data Science",
+      "queries": [{ "what_phrase": "data scientist" }, { "what_phrase": "data science" }]
+    },
+    {
+      "label": "Cloud Engineering",
+      "queries": [{ "what_phrase": "cloud engineer" }, { "what_phrase": "cloud architect" }, { "what": "devops" }]
+    },
+    {
+      "label": "Artificial Intelligence",
+      "queries": [{ "what_phrase": "machine learning" }, { "what_phrase": "artificial intelligence" }, { "what_phrase": "AI engineer" }]
+    }
+  ]
+}

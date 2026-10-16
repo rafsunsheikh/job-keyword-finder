@@ -1,0 +1,17 @@
+{
+  "name": "job-keyword-finder",
+  "version": "0.1.0",
+  "private": true,
+  "description": "What skills do Australian employers ask for? Keyword-driven job market analysis from Adzuna listings.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "refresh": "node pipeline/refresh.js",
+    "refresh:mock": "node pipeline/refresh.js --mock",
+    "dev": "npx --yes serve site -l 8137",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.128.0"
+  }
+}

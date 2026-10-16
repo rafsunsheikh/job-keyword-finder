@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job Keyword Finder</title>
+  <meta name="description" content="Search a field like cyber security, blockchain or business analytics and see which skills and roles Australian employers are asking for, based on current job ads.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%232a78d6'/><rect x='7' y='9' width='18' height='3' rx='1.5' fill='white'/><rect x='7' y='15' width='13' height='3' rx='1.5' fill='white'/><rect x='7' y='21' width='8' height='3' rx='1.5' fill='white'/></svg>">
+  <link rel="stylesheet" href="assets/styles.css">
+  <script src="config.js"></script>
+  <script type="module" src="assets/app.js"></script>
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <p class="eyebrow">Australian job market</p>
+      <h1>Job Keyword Finder</h1>
+      <p class="lede">Search a field to see which skills, tools, certifications and roles employers are asking for, based on current job ads.</p>
+
+      <form id="search" class="search" role="search" autocomplete="off">
+        <label for="q" class="visually-hidden">Search a keyword</label>
+        <input id="q" name="q" type="search" placeholder="Try “penetration tester” or “Power BI”" maxlength="60" required>
+        <button type="submit">Search</button>
+      </form>
+      <nav id="tracked" class="chips" aria-label="Tracked keywords"></nav>
+    </header>
+
+    <div id="banner" class="banner" hidden></div>
+
+    <main id="results" aria-live="polite">
+      <p class="empty">Loading…</p>
+    </main>
+
+    <footer class="footer">
+      <p>
+        <a href="https://www.adzuna.com.au" rel="noopener">Jobs by Adzuna</a>.
+        Tracked keywords refresh daily. Skills are counted once per listing from ad titles and descriptions, using a curated dictionary; the AI summaries are written by Claude from the same listings.
+        Adzuna returns shortened descriptions, so the percentages are best read as relative demand.
+      </p>
+      <p>Built by <a href="https://rafsunsheikh.github.io/">Rafsun Sheikh</a> · <a href="https://github.com/rafsunsheikh/job-keyword-finder" rel="noopener">Source</a></p>
+    </footer>
+  </div>
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+</body>
+</html>

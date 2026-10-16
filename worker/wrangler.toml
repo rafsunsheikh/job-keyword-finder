@@ -1,0 +1,10 @@
+name = "job-keyword-finder"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://rafsunsheikh.github.io,http://localhost:8137"
+
+# Secrets (not stored here):
+#   npx wrangler secret put ADZUNA_APP_ID
+#   npx wrangler secret put ADZUNA_APP_KEY
