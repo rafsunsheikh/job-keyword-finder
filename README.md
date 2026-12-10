@@ -87,6 +87,11 @@ ADZUNA_APP_ID=… ADZUNA_APP_KEY=… npm run refresh   # real data → site/data
 
 Jobs by [Adzuna](https://www.adzuna.com.au). Adzuna's API terms ask that every displayed ad is labelled with a link to Adzuna and that Adzuna is credited as the source of the vacancy and salary data wherever it is published; the site does both (a "Jobs by Adzuna" link on each listing and in the footer). Listing links go to the original ads.
 
+## History of this repository
+
+- **The original project** was started on 16 October 2026 on my own computer and was never put on GitHub. Its one commit ("checkpoint commit") is the first commit here, with the same date and message; only its email address was changed to GitHub's private address.
+- **What changed on 10 December 2026.** One new commit prepared it for the public: the MIT licence, the Adzuna credit on every listing, sample data until the API keys are added, and safer workflow permissions.
+
 ## Licence
 
 [MIT](LICENSE), copyright 2026 Md Rafsun Sheikh. The job data belongs to Adzuna and the original advertisers and is not covered by this licence.
