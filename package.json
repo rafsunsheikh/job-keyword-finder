@@ -8,10 +8,12 @@
   "scripts": {
     "refresh": "node pipeline/refresh.js",
     "refresh:mock": "node pipeline/refresh.js --mock",
+    "build": "node pipeline/build-site.js",
     "dev": "npx --yes serve site -l 8137",
     "test": "node --test \"test/*.test.js\""
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.128.0"
-  }
+  },
+  "license": "MIT"
 }

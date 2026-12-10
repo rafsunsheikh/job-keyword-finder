@@ -1,6 +1,8 @@
-// Job Keyword Finder — static frontend.
+// Job Keyword Finder: static frontend.
 // Tracked keywords load pre-computed JSON from data/; anything else goes to
 // the live-search Worker (config.js → workerUrl).
+
+import { dataStatus } from "./status.js";
 
 const CONFIG = window.JKF_CONFIG ?? {};
 const params0 = new URLSearchParams(location.search);
@@ -43,7 +45,7 @@ async function route() {
   if (q) return showLive(q);
   const first = index?.keywords[0];
   if (first) return showTracked(first.slug, { replace: true });
-  results.innerHTML = `<p class="empty">No data yet. Run the “Refresh data” workflow in GitHub Actions to generate it.</p>`;
+  results.innerHTML = `<p class="empty">No data yet. The daily refresh has not run.</p>`;
 }
 
 function navigate(search, { replace = false } = {}) {
@@ -93,7 +95,7 @@ async function showTracked(slug, opts) {
 
 async function showLive(q) {
   if (!CONFIG.workerUrl) {
-    return showError(`Live search isn't switched on yet. For now, pick one of the tracked keywords above.`);
+    return showError(`Searching for any phrase isn’t switched on yet, so there are no results for “${esc(q)}”. Pick one of the fields above instead.`);
   }
   loading();
   try {
@@ -116,14 +118,19 @@ function render(data, history) {
   const a = data.analysis;
   const top = a.skills[0];
   const perm = a.workType.permanent + a.workType.contract;
-  const kind = data.live
-    ? `<span class="badge">Live search</span>`
-    : `<span class="badge">Daily snapshot</span>`;
+  const kind = data.mock
+    ? `<span class="badge badge-sample">Sample data</span>`
+    : data.live
+      ? `<span class="badge">Live search</span>`
+      : `<span class="badge">Daily snapshot</span>`;
+  const meta = data.mock
+    ? `${fmtInt(a.sampleSize)} made-up example listings · sample built ${fmtDate(data.generatedAt)}`
+    : `${fmtInt(a.sampleSize)} recent listings analysed · updated ${fmtDate(data.generatedAt)}`;
 
   results.innerHTML = `
     <div class="result-head">
       <h2>${esc(data.keyword.label)}${kind}</h2>
-      <p class="meta">${fmtInt(a.sampleSize)} recent listings analysed · updated ${fmtDate(data.generatedAt)}</p>
+      <p class="meta">${meta}</p>
     </div>
 
     <section class="grid stats" aria-label="Summary">
@@ -133,7 +140,7 @@ function render(data, history) {
       ${stat("Permanent roles", perm ? `${Math.round((a.workType.permanent / perm) * 100)}%` : "–", perm ? `${a.workType.contract} contract of ${perm} stated` : "work type not stated")}
     </section>
 
-    ${insightsCard(data.insights)}
+    ${insightsCard(data.insights, data.mock)}
 
     <section class="card" aria-labelledby="skills-h">
       <h3 id="skills-h">Skills employers ask for</h3>
@@ -227,7 +234,7 @@ function rankedList(rows) {
   return `<ol class="ranked">${rows.map(([name, n]) => `<li><span>${esc(name)}</span><span class="count">${fmtInt(n)}</span></li>`).join("")}</ol>`;
 }
 
-function insightsCard(ins) {
+function insightsCard(ins, sample = false) {
   if (!ins) return "";
   const types = (ins.job_types ?? [])
     .map(
@@ -242,12 +249,14 @@ function insightsCard(ins) {
   const extra = (ins.additional_skills ?? []).map((s) => `<span class="tag">${esc(s.name)}</span>`).join("");
   return `<section class="card insights" aria-labelledby="ins-h">
     <h3 id="ins-h">What employers want</h3>
-    <p class="sub">AI summary of ${fmtInt(ins.sampleSize)} listings</p>
+    <p class="sub">${sample ? "Sample summary, to show the layout" : `AI summary of ${fmtInt(ins.sampleSize)} listings`}</p>
     <p class="summary">${esc(ins.summary)}</p>
     ${types ? `<h3 style="font-size:15px;margin-bottom:10px">Kinds of role</h3><div class="job-types">${types}</div>` : ""}
     ${trends ? `<h3 style="font-size:15px;margin-bottom:6px">Worth knowing</h3><ul class="trends">${trends}</ul>` : ""}
     ${extra ? `<h3 style="font-size:15px;margin-bottom:8px">Other skills mentioned</h3><div class="tags">${extra}</div>` : ""}
-    <p class="fine">Written by Claude (${esc(ins.model)}) on ${fmtDate(ins.generatedAt)}. Shares are rough estimates; check the listings.</p>
+    <p class="fine">${sample
+      ? "Made-up sample text. With real data, Claude writes this summary from the ads once a week."
+      : `Written by Claude (${esc(ins.model)}) on ${fmtDate(ins.generatedAt)}. Shares are rough estimates; check the listings.`}</p>
   </section>`;
 }
 
@@ -258,7 +267,10 @@ function listingCard(j) {
     <p class="where">${esc(j.company ?? "")}${j.company && j.location ? " · " : ""}${esc(j.location ?? "")}${salary}</p>
     <p class="where">${fmtDate(j.created)}</p>
     ${j.skills?.length ? `<div class="tags">${j.skills.map((s) => `<span class="tag">${esc(s)}</span>`).join("")}</div>` : ""}
-    <a class="view" href="${esc(safeUrl(j.url))}" target="_blank" rel="noopener nofollow">View ad →</a>
+    <div class="listing-foot">
+      <a class="view" href="${esc(safeUrl(j.url))}" target="_blank" rel="noopener nofollow">View ad<span class="visually-hidden">: ${esc(j.title)} (opens in a new tab)</span></a>
+      <a class="adzuna-credit" href="https://www.adzuna.com.au" target="_blank" rel="noopener">Jobs by Adzuna</a>
+    </div>
   </article>`;
 }
 
@@ -377,10 +389,22 @@ function bindTooltips(root) {
   } catch {
     index = { keywords: [] };
   }
-  if (index.mock) {
+  const status = dataStatus(index);
+  if (status.notice) {
     const b = $("#banner");
     b.hidden = false;
-    b.textContent = "Demo mode: this page is showing synthetic sample data, not real job ads.";
+    b.dataset.kind = status.kind;
+    b.textContent = status.notice;
+  }
+  const dateNote = $("#data-date");
+  if (dateNote && status.date) {
+    dateNote.textContent = status.kind === "sample"
+      ? `Right now the page shows sample data built ${status.date}, because the daily refresh has not run yet.`
+      : `The data on this page was last refreshed ${status.date}.`;
+  }
+  if (!CONFIG.workerUrl) {
+    $("#q").setAttribute("aria-describedby", "search-hint");
+    $("#search").insertAdjacentHTML("afterend", `<p id="search-hint" class="hint">Search covers the fields listed below.</p>`);
   }
   route();
 })();

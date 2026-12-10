@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Job Keyword Finder</title>
-  <meta name="description" content="Search a field like cyber security, blockchain or business analytics and see which skills and roles Australian employers are asking for, based on current job ads.">
+  <meta name="description" content="Pick a field like cyber security, blockchain or business analytics and see which skills and roles Australian job ads ask for, counted from recent ads on Adzuna.">
+  <meta name="theme-color" content="#f6f6f4">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%232a78d6'/><rect x='7' y='9' width='18' height='3' rx='1.5' fill='white'/><rect x='7' y='15' width='13' height='3' rx='1.5' fill='white'/><rect x='7' y='21' width='8' height='3' rx='1.5' fill='white'/></svg>">
   <link rel="stylesheet" href="assets/styles.css">
   <script src="config.js"></script>
@@ -13,13 +14,12 @@
 <body>
   <div class="page">
     <header class="masthead">
-      <p class="eyebrow">Australian job market</p>
       <h1>Job Keyword Finder</h1>
-      <p class="lede">Search a field to see which skills, tools, certifications and roles employers are asking for, based on current job ads.</p>
+      <p class="lede">Which skills do Australian job ads ask for? Pick a field to see the skills, tools, certifications and roles that employers mention most, counted from recent job ads.</p>
 
       <form id="search" class="search" role="search" autocomplete="off">
         <label for="q" class="visually-hidden">Search a keyword</label>
-        <input id="q" name="q" type="search" placeholder="Try “penetration tester” or “Power BI”" maxlength="60" required>
+        <input id="q" name="q" type="search" placeholder="Try “Data Science” or “Blockchain”" maxlength="60" required>
         <button type="submit">Search</button>
       </form>
       <nav id="tracked" class="chips" aria-label="Tracked keywords"></nav>
@@ -29,15 +29,35 @@
 
     <main id="results" aria-live="polite">
       <p class="empty">Loading…</p>
+      <noscript><p class="error">This page needs JavaScript to draw the charts. The method and data source are described below.</p></noscript>
     </main>
 
+    <section class="about" aria-labelledby="about-h">
+      <h2 id="about-h">How this works</h2>
+      <div class="about-grid">
+        <div>
+          <h3>Where the data comes from</h3>
+          <p>Job ads come from <a href="https://www.adzuna.com.au" rel="noopener">the Adzuna API</a>, which gathers Australian listings from many job boards. Once a day the site asks Adzuna for ads from the last 60 days in each field, up to 50 ads per search phrase, and saves the result. <span id="data-date"></span></p>
+        </div>
+        <div>
+          <h3>How skills are counted</h3>
+          <p>Each ad’s title and description are checked against a hand-made list of about 190 skills, tools and certifications. A skill counts once per ad, however often it is mentioned. For example, if 18 of 40 cyber security ads mention Splunk, Splunk shows 45%.</p>
+          <p>Once a week, Claude (an AI model made by Anthropic) reads the same ads and writes the short summary and the kinds of role. Those parts are a rough guide, not a count.</p>
+        </div>
+        <div>
+          <h3>What it cannot tell you</h3>
+          <ul>
+            <li>Adzuna shares only the first 500 or so characters of each ad, so skills listed lower down are missed. Read the percentages as which skills come up more, not exact counts.</li>
+            <li>It sees a sample of recent ads, not every job. Recruiters often post the same job more than once.</li>
+            <li>Salaries are shown only when the ad states one; Adzuna’s own estimates are left out.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
     <footer class="footer">
-      <p>
-        <a href="https://www.adzuna.com.au" rel="noopener">Jobs by Adzuna</a>.
-        Tracked keywords refresh daily. Skills are counted once per listing from ad titles and descriptions, using a curated dictionary; the AI summaries are written by Claude from the same listings.
-        Adzuna returns shortened descriptions, so the percentages are best read as relative demand.
-      </p>
-      <p>Built by <a href="https://rafsunsheikh.github.io/">Rafsun Sheikh</a> · <a href="https://github.com/rafsunsheikh/job-keyword-finder" rel="noopener">Source</a></p>
+      <p class="credit"><a class="adzuna-credit" href="https://www.adzuna.com.au" rel="noopener">Jobs by Adzuna</a> Job and salary data from the Adzuna API. Each listing links to the original ad.</p>
+      <p>Built by <a href="https://rafsunsheikh.github.io/">Rafsun Sheikh</a> · <a href="https://github.com/rafsunsheikh/job-keyword-finder" rel="noopener">Source code</a> (MIT licence) · No tracking or cookies.</p>
     </footer>
   </div>
   <div id="tooltip" class="tooltip" role="tooltip" hidden></div>

@@ -4,6 +4,8 @@ Search a field (cyber security, blockchain, business analytics…) and see which
 
 **Live:** https://rafsunsheikh.github.io/job-keyword-finder/
 
+Jobs by [Adzuna](https://www.adzuna.com.au). Job and salary data come from [the Adzuna API](https://developer.adzuna.com).
+
 ## How it works
 
 ```
@@ -12,7 +14,8 @@ GitHub Actions (daily, 05:00 AEST)
   ├─ shared/analyze.js → skills (curated dictionary), seniority, titles, salary, locations
   ├─ Claude (weekly per keyword) → summary, kinds of role, skills the dictionary missed
   ├─ commits site/data/*.json  (+ daily history for trend charts)
-  └─ deploys site/ to GitHub Pages
+  ├─ pipeline/build-site.js → copies site/ to _site/ (sample data if there is no snapshot yet)
+  └─ deploys _site/ to GitHub Pages
 
 Browser (static site)
   ├─ tracked keyword → reads site/data/<slug>.json
@@ -28,11 +31,13 @@ Browser (static site)
 - **Anthropic** (optional; turns on the AI summaries): create a key at https://console.anthropic.com.
 
 ### 2. GitHub repository
-1. **Settings → Secrets and variables → Actions → Secrets:** add `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, and optionally `ANTHROPIC_API_KEY`.
-2. **Settings → Pages → Source:** choose **GitHub Actions**.
+1. **Settings → Pages → Source:** choose **GitHub Actions**.
+2. **Settings → Secrets and variables → Actions → Secrets:** add `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, and optionally `ANTHROPIC_API_KEY`.
 3. **Actions → Refresh data & deploy → Run workflow.** The first run fetches data and publishes the site.
 
 After that it refreshes every day on its own.
+
+**Before the keys are added** the site still deploys. With no data snapshot committed yet it shows sample data built from `fixtures/sample-jobs.json` (made-up ads), with a notice saying so and the date it was built. Once a refresh has run, the page shows the latest committed snapshot, and says so with its date if the daily refresh stops updating it for more than two days. A failed refresh does not stop the deploy; the previous snapshot stays live.
 
 ### 3. Live search (optional, Cloudflare free tier)
 ```bash
@@ -51,6 +56,7 @@ npm install
 npm test                       # unit tests for matching & analysis
 npm run refresh:mock           # synthetic data → site/data-mock (no keys needed)
 npm run dev                    # http://localhost:8137/?mock
+npm run build                  # the folder Pages publishes → _site/
 ADZUNA_APP_ID=… ADZUNA_APP_KEY=… npm run refresh   # real data → site/data
 ```
 
@@ -69,6 +75,18 @@ ADZUNA_APP_ID=… ADZUNA_APP_KEY=… npm run refresh   # real data → site/data
 | Cloudflare Worker | Free tier (100k requests/day) |
 | Claude | About 15k input tokens per keyword per refresh. With 6 keywords refreshed weekly on `claude-opus-5`, that's roughly $0.50–1 a week. Switch to `claude-sonnet-5` to cut this by more than half. |
 
+## Method and limits
+
+- Skills are counted once per ad from the title and description, using the hand-made dictionary in `shared/skills-dictionary.js`.
+- Adzuna returns only about the first 500 characters of each description, so read the percentages as relative demand, not exact counts.
+- The daily run reads up to 50 ads per search phrase from the last 60 days. Duplicate ads posted by different recruiters can still appear.
+- Salaries are used only when the ad states one; Adzuna's predicted salaries are left out.
+- The AI summaries are written by Claude from the same ads and are a rough guide.
+
 ## Attribution
 
-Job data from [Adzuna](https://www.adzuna.com.au). Listing links go to the original ads.
+Jobs by [Adzuna](https://www.adzuna.com.au). Adzuna's API terms ask that every displayed ad is labelled with a link to Adzuna and that Adzuna is credited as the source of the vacancy and salary data wherever it is published; the site does both (a "Jobs by Adzuna" link on each listing and in the footer). Listing links go to the original ads.
+
+## Licence
+
+[MIT](LICENSE), copyright 2026 Md Rafsun Sheikh. The job data belongs to Adzuna and the original advertisers and is not covered by this licence.

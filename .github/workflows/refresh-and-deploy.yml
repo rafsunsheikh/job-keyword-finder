@@ -2,7 +2,7 @@ name: Refresh data & deploy
 
 on:
   schedule:
-    - cron: "0 19 * * *" # 05:00 AEST daily
+    - cron: "0 19 * * *" # 19:00 UTC = 05:00 AEST (06:00 during daylight saving)
   workflow_dispatch:
     inputs:
       force_claude:
@@ -12,10 +12,8 @@ on:
   push:
     branches: [main]
 
-permissions:
-  contents: write
-  pages: write
-  id-token: write
+# Nothing by default; each job asks only for what it needs.
+permissions: {}
 
 concurrency:
   group: pages
@@ -24,50 +22,85 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # commit the refreshed data in site/data back to main
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npm test
 
+      # Without the Adzuna secrets the site still deploys, showing the last
+      # committed snapshot or, before the first refresh, labelled sample data.
+      - name: Check for Adzuna keys
+        id: keys
+        env:
+          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
+          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+        run: |
+          if [ -n "$ADZUNA_APP_ID" ] && [ -n "$ADZUNA_APP_KEY" ]; then
+            echo "adzuna=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "adzuna=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::ADZUNA_APP_ID or ADZUNA_APP_KEY is not set, so data was not refreshed. The site shows the last snapshot or sample data."
+          fi
+
       - name: Refresh job data
-        if: github.event_name != 'push'
+        id: refresh
+        if: github.event_name != 'push' && steps.keys.outputs.adzuna == 'true'
+        continue-on-error: true # a failed refresh keeps the last snapshot live
         env:
           ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
           ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: node pipeline/refresh.js ${{ inputs.force_claude && '--force-claude' || '' }}
+          FORCE_CLAUDE: ${{ inputs.force_claude }}
+        run: |
+          if [ "$FORCE_CLAUDE" = "true" ]; then set -- --force-claude; fi
+          node pipeline/refresh.js "$@"
+
+      - name: Warn when the refresh failed
+        if: steps.refresh.outcome == 'failure'
+        run: echo "::warning::The data refresh failed. The site was deployed with the previous snapshot."
 
       - name: Commit refreshed data
-        if: github.event_name != 'push'
+        if: steps.refresh.outcome == 'success'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add site/data
           git diff --cached --quiet || { git commit -m "data: refresh $(date -u +%F)" && git push; }
 
+      - name: Build the site folder
+        run: node pipeline/build-site.js
+
       - name: Point the site at the live-search Worker
         if: vars.WORKER_URL != ''
         env:
           WORKER_URL: ${{ vars.WORKER_URL }}
         run: |
-          sed -i "s#workerUrl: \"\"#workerUrl: \"${WORKER_URL}\"#" site/config.js
-          grep workerUrl site/config.js
+          if ! printf '%s' "$WORKER_URL" | grep -Eq '^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._/-]*)?$'; then
+            echo "::error::WORKER_URL must be a plain https URL"; exit 1
+          fi
+          sed -i "s#workerUrl: \"\"#workerUrl: \"${WORKER_URL}\"#" _site/config.js
+          grep workerUrl _site/config.js
 
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: _site
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write # publish to GitHub Pages
+      id-token: write # prove the deployment came from this workflow
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

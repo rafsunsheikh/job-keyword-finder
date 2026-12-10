@@ -1,6 +1,8 @@
 node_modules/
 site/data-mock/
+_site/
 worker/.wrangler/
 .dev.vars
 .env
+.env.*
 .DS_Store
